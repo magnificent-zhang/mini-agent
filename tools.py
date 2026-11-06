@@ -67,7 +67,7 @@ def run_command(command):
         if not completed.returncode:
             return f"运行成功，退出码为{completed.returncode}，命令的输出为：{truncate_tail(completed.stdout)}，stderr的信息为：{truncate_tail(completed.stderr)}"
         else:
-            return f"运行失败，退出码为{completed.returncode}，错误信息为：{truncate_tail(completed.stdout)}，stdout的信息为：{truncate_tail(completed.stderr)}"
+            return f"运行失败，退出码为{completed.returncode}，错误信息为：{truncate_tail(completed.stderr)}，stdout的信息为：{truncate_tail(completed.stdout)}"
     except subprocess.TimeoutExpired:
         return f"运行命令{command}超时，运行失败"
 
