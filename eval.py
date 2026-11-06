@@ -53,7 +53,7 @@ for task in eval_tasks.TASKS:
     for i in range(3):
         result = run_once(task,i+1,agent.auto_approve)
         if result["passed"]:
-            success_time += 1
+            success_times += 1
         avarage_cost_time += result["seconds"]
         prompt_tokens += result["prompt_tokens"]
         completion_tokens += result["completion_tokens"]

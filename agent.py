@@ -1,11 +1,12 @@
 import os
 import json
 from openai import OpenAI
-from tools import TOOLS, AVAILABLE_TOOLS, NEEDS_APPROVAL, safe_path
+from tools import TOOLS, AVAILABLE_TOOLS, safe_path
 from context import compact_tool_results
 from logger import log_event
 import uuid
 import time
+from policy import decide
 
 
 client = OpenAI(
@@ -77,10 +78,12 @@ def run_agent_turn(messages,session_id,approve):
                 else:
                     try:
                         args = json.loads(call.function.arguments)
-                        isApproval = name not in NEEDS_APPROVAL or approve(name,args)
-                        if not isApproval:
-                            result = "用户拒绝了这次操作"
-                        else:
+                        decision = decide(name,args)
+                        if decision == "deny":
+                            result = f"错误：本次执行了危险命令，已自动拒绝。"
+                        elif decision == "ask":
+                            isApproval = approve(name,args)
+                        if isApproval == True or decision == "allow":
                             pre_time = time.perf_counter()
                             result = str(AVAILABLE_TOOLS[name](**args))
                             next_time = time.perf_counter()
@@ -88,7 +91,7 @@ def run_agent_turn(messages,session_id,approve):
                     except Exception as e:
                         isError = True
                         result = f"工具执行出错：{type(e).__name__}:{e}"
-                log_event(session_id,"tool_call",name = name,arguments = call.function.arguments,approved = isApproval ,result = result,seconds = cost_time,isError = isError)
+                log_event(session_id,"tool_call",name = name,arguments = call.function.arguments,approved = isApproval ,result = result,seconds = cost_time,isError = isError,decision = decision)
                 messages.append({
                     "role":"tool",
                     "tool_call_id":call.id,

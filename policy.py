@@ -41,7 +41,7 @@ def decide_command(command):
     # 其余参数安全
     return "allow" if _rest_is_safe(args[n:]) else "ask"
 
-
+# 元组前缀匹配
 def _match_safe_prefix(args):
     best = None
     for s in SAFE_COMMANDS:
@@ -62,5 +62,3 @@ def _arg_is_safe(a):
     if ".." in a.split("/"):
         return False
     return True
-
-print(decide("run_command",{"command":"ls"}))
