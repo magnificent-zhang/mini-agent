@@ -1,9 +1,6 @@
 from datetime import datetime
-import subprocess
-import os
 from pathlib import Path
 WORKSPACE = (Path(__file__).parent / "workspace").resolve()
-ALLOWED_ENV = ["PATH", "HOME", "LANG", "TERM"]
 
 
 def safe_path(path):
@@ -48,28 +45,7 @@ def edit_file(path,old_text,new_text):
         return "编辑成功"
 
 
-def truncate_tail(text, limit=2000):
-    if len(text) <= limit:
-        return text
-    return f"[前面 {len(text) - limit} 个字符已省略]\n" + text[-limit:]
 
-def run_command(command):
-    try:
-        completed = subprocess.run(
-            command,
-            shell = True,
-            cwd = WORKSPACE,
-            capture_output = True,
-            text = True,
-            timeout = 30,
-            env = {k: os.environ[k] for k in ALLOWED_ENV if k in os.environ}
-        )
-        if not completed.returncode:
-            return f"运行成功，退出码为{completed.returncode}，命令的输出为：{truncate_tail(completed.stdout)}，stderr的信息为：{truncate_tail(completed.stderr)}"
-        else:
-            return f"运行失败，退出码为{completed.returncode}，错误信息为：{truncate_tail(completed.stderr)}，stdout的信息为：{truncate_tail(completed.stdout)}"
-    except subprocess.TimeoutExpired:
-        return f"运行命令{command}超时，运行失败"
 
         
 TOOLS = [
@@ -165,8 +141,7 @@ AVAILABLE_TOOLS = {
     "read_file":read_file,
     "list_files":list_files,
     "write_file":write_file,
-    "edit_file":edit_file,
-    "run_command":run_command
+    "edit_file":edit_file
 }
 
 NEEDS_APPROVAL = {"write_file","edit_file","run_command"}

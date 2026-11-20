@@ -1,11 +1,13 @@
 import os
 import json
 from openai import OpenAI
-from tools import TOOLS, AVAILABLE_TOOLS, safe_path
+from sandbox import DockerSandbox
+from tools import TOOLS, AVAILABLE_TOOLS, safe_path,WORKSPACE
 from context import compact_tool_results
 from logger import log_event
 import uuid
 import time
+import subprocess
 from policy import decide
 
 
@@ -37,7 +39,7 @@ def ask_approval(name, args):
     answer = input("是否允许？(y/n) ")
     return answer.strip().lower() == "y"
 
-def run_agent_turn(messages,session_id,approve):
+def run_agent_turn(messages,session_id,approve,available_tools):
     i = 0
     final_answer = ""
     prompt_tokens_count = 0
@@ -68,13 +70,15 @@ def run_agent_turn(messages,session_id,approve):
         if msg.tool_calls:
             messages.append(msg)
             for call in msg.tool_calls:
+                decision = None
+                result = "用户拒绝了本次工具调用，未执行。"
                 name = call.function.name
                 args = {}
                 cost_time = 0
                 isApproval = None
                 isError = False
-                if name not in AVAILABLE_TOOLS:
-                    result = f"错误：工具 {name} 不存在。可用的工具有：{list(AVAILABLE_TOOLS.keys())}"
+                if name not in available_tools: 
+                    result = f"错误：工具 {name} 不存在。可用的工具有：{list(available_tools.keys())}"
                 else:
                     try:
                         args = json.loads(call.function.arguments)
@@ -85,7 +89,7 @@ def run_agent_turn(messages,session_id,approve):
                             isApproval = approve(name,args)
                         if isApproval == True or decision == "allow":
                             pre_time = time.perf_counter()
-                            result = str(AVAILABLE_TOOLS[name](**args))
+                            result = str(available_tools[name](**args))
                             next_time = time.perf_counter()
                             cost_time = next_time - pre_time
                     except Exception as e:
@@ -115,23 +119,44 @@ def main():
     session_id = uuid.uuid4().hex[:8]
     messages = [{"role": "system","content": SYSTEM_PROMPT}]
 
-    while True:
-        try:
+    sandbox = DockerSandbox(
+        workspace = WORKSPACE,
+        session_id = session_id
+    )
+
+    try:
+        sandbox.start()
+        available_tools = AVAILABLE_TOOLS.copy()
+        available_tools["run_command"] = sandbox.run_command
+        while True:
             user_input = input("User:")
-        except (KeyboardInterrupt, EOFError):
-            print()
-            print("see you later")
-            break
-        if user_input.lower() in ["exit","quit"]:
-            print("see you later")
-            break
-        if user_input == "":
-            continue
-        messages.append({"role":"user","content":user_input})
-        log_event(session_id,"user_message",content = user_input)
-        result = run_agent_turn(messages,session_id, approve = ask_approval)
-        answer = (result["final_answer"] or "").strip()
-        print("model:",answer if answer else "[模型返回了空内容]")
+            if user_input.lower() in ["exit","quit"]:
+                print("see you later")
+                break
+            if user_input == "":
+                continue
+
+            messages.append({"role":"user","content":user_input})
+            log_event(session_id,"user_message",content = user_input)
+
+            result = run_agent_turn(messages,session_id, approve = ask_approval,available_tools = available_tools)
+            answer = (result["final_answer"] or "").strip()
+            print("model:",answer if answer else "[模型返回了空内容]")
+
+    except (KeyboardInterrupt, EOFError):
+        print("\n会话结束")
+
+    except subprocess.CalledProcessError as exc:
+        print(f"Docker 操作失败：{exc.stderr or exc}")
+
+    except OSError as exc:
+        print(f"执行环境错误：{exc}")
+
+    finally:
+        try:
+            sandbox.close()
+        except (subprocess.SubprocessError, OSError) as exc:
+            print(f"容器清理失败：{exc}")
         
 
 if __name__ == "__main__":
