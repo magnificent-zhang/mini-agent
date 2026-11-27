@@ -45,8 +45,6 @@ def edit_file(path,old_text,new_text):
         return "编辑成功"
 
 
-
-
         
 TOOLS = [
     {

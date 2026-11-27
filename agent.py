@@ -17,7 +17,7 @@ client = OpenAI(
 )
 
 MODEL = "deepseek-flash"
-SYSTEM_PROMPT = "你是一个说话简洁但精准的助手，修改已有文件时只用 edit_file。edit_file 失败时，先用 read_file 查看原文，再提供更精确的 old_text 重试，不要改用 write_file 重写整个文件。环境为：Python 3.14"
+SYSTEM_PROMPT = "你是一个说话简洁但精准的助手，修改已有文件时只用 edit_file。edit_file 失败时，先用 read_file 查看原文，再提供更精确的 old_text 重试，不要改用 write_file 重写整个文件。环境为：Python 3.12"
 
 def auto_approve(name, args):
     return True
@@ -65,7 +65,6 @@ def run_agent_turn(messages,session_id,approve,available_tools):
         usage = response.usage
         prompt_tokens_count += usage.prompt_tokens
         completion_tokens_count += usage.completion_tokens
-        # print(f"completion_token为：{usage.completion_tokens},prompt_token为：{usage.prompt_tokens}")
         log_event(session_id,"model_call",round = i,prompt_tokens = usage.prompt_tokens,completion_tokens = usage.completion_tokens,seconds = next_time - pre_time,isUseTools = True if msg.tool_calls else False)
         if msg.tool_calls:
             messages.append(msg)
@@ -143,13 +142,13 @@ def main():
             answer = (result["final_answer"] or "").strip()
             print("model:",answer if answer else "[模型返回了空内容]")
 
-    except (KeyboardInterrupt, EOFError):
+    except (KeyboardInterrupt, EOFError): # 用户中止当前运行的程序，调用input()时遇到文件结束符（适用于用户用快捷键结束输入流的场景）
         print("\n会话结束")
 
-    except subprocess.CalledProcessError as exc:
+    except subprocess.CalledProcessError as exc: # 适用subprocess.run()时返回了非0退出码
         print(f"Docker 操作失败：{exc.stderr or exc}")
 
-    except OSError as exc:
+    except OSError as exc: # 由操作系统或者底层调用引发的错误，例如找不到可执行文件等
         print(f"执行环境错误：{exc}")
 
     finally:

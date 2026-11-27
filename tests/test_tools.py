@@ -22,8 +22,3 @@ def test_safe_path_absolute_path(tmp_path,monkeypatch):
     with pytest.raises(ValueError):
         tools.safe_path("/Users/magnificentzhang/agent-learning/agent.py")
 
-def test_run_command_to_get_API_KEY(tmp_path,monkeypatch):
-    monkeypatch.setattr(tools,"WORKSPACE",tmp_path)
-    monkeypatch.setenv("DEEPSEEK_API_KEY", "test-secret")
-    result = tools.run_command("echo $DEEPSEEK_API_KEY")
-    assert "test-secret" not in result

@@ -46,7 +46,7 @@ def _match_safe_prefix(args):
     best = None
     for s in SAFE_COMMANDS:
         n = len(s)
-        if len(s) >= n and tuple(args[:n]) == s:
+        if len(args) >= n and tuple(args[:n]) == s:
             if best is None or n > best[0]:
                 best = (n,s)
     return best

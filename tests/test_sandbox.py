@@ -16,7 +16,7 @@ def test_command_is_passed_to_container_shell(tmp_path):
 
     with patch(
         "sandbox.subprocess.run",
-        result_value = completed
+        return_value = completed
     ) as mock_run:
         sandbox.start()
         mock_run.reset_mock() # 清空之前的调用记录，让后面的断言只关注run_command调用结果
@@ -36,3 +36,14 @@ def test_command_is_passed_to_container_shell(tmp_path):
         assert kwargs.get("shell",False) is False
 
 
+def test_run_command_to_get_API_KEY(tmp_path,monkeypatch):
+    sandbox = DockerSandbox(tmp_path,"test_session")
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "test-secret") # 在这个测试函数运行期间，临时改动某个变量或者环境；这个测试一跑完，立刻恢复原样。
+    try:
+        sandbox.start()
+        result = sandbox.run_command("echo $DEEPSEEK_API_KEY")
+        sandbox.close()
+        assert "test-secret" not in result
+    finally:
+        sandbox.close()
+    
